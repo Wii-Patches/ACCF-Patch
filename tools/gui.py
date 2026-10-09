@@ -125,8 +125,6 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
             if not got:
                 raise RuntimeError('could not read sys/boot.bin from the extracted disc')
             disc_id, disc_ver = got
-            if not (sdhc or gc or weather):
-                raise RuntimeError('nothing selected: tick at least one patch')
             key, label, delta = key_for(disc_id, disc_ver)
             korean_id = match_disc_id(disc_id, KOREA)
             if not key and korean_id:
@@ -153,8 +151,6 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
             if sdhc and all(bytes(d.read(va, len(b)) or b'') == b for va, b in dist.rebased_patches(delta)[0]):
                 log('SDHC support is already in this disc, skipping that patch')
                 sdhc = False
-                if not (gc or weather):
-                    raise RuntimeError('this disc already has SDHC support; nothing left to add.')
             bad = dist.verify_target(d, delta) if sdhc else None
             if bad:
                 raise RuntimeError(
@@ -163,6 +159,19 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
                     % ', '.join(bad))
 
             data = d.data
+            # City Folk Deluxe 1.1.x ships with the controller and weather patches built in
+            weather_ok = apply_weather is not None and apply_weather.available()
+            gc_has = patch_dol.is_applied(data, patch_dol.load(key, root=gcpad_dir()))
+            weather_has = weather_ok and apply_weather.present(data, key)
+            if gc and gc_has:
+                log('GameCube controller support is already in this disc, skipping that patch')
+                gc = False
+            weather_off = weather_has and not weather
+            if weather and weather_has:
+                log('Forecast Channel weather is already in this disc, skipping that patch')
+                weather = False
+            if not (sdhc or gc or weather or weather_off):
+                raise RuntimeError('nothing to do: this disc already has everything that is ticked.')
             patches = []
             if sdhc:
                 patches, _cave_end = dist.rebased_patches(delta)
@@ -177,6 +186,9 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
             if gc:
                 data = patch_dol.apply(data, patch_dol.load(key, root=gcpad_dir()))
                 log('  added GameCube controller (port 1) support')
+            if weather_off:
+                data = apply_weather.remove(data, key)
+                log('  turned off the built-in Forecast Channel weather (normal game weather)')
             if weather:
                 if apply_weather is None or not apply_weather.available():
                     raise RuntimeError('weather patch data (weather_patches.json) is not available')
@@ -267,7 +279,8 @@ class App(BASE):
         if apply_weather is None or not apply_weather.available():
             wcb.configure(state='disabled')
 
-        tk.Label(self, text='The original is kept alongside as <name>.bak',
+        tk.Label(self, text='The original is kept alongside as <name>.bak\n'
+                 'City Folk Deluxe already has these built in: untick one to turn it off',
                  fg='#666').pack()
 
         self.log = tk.Text(self, height=14, state='disabled', wrap='word')

@@ -36,6 +36,8 @@ The patcher refuses a disc it doesn't recognize rather than guess, so it can't a
 
 ### Weather boot options
 
+On City Folk Deluxe 1.1.x discs, which already ship with SDHC, the controller and weather built in, drop the disc on the patcher and **untick weather**: it puts the normal game weather back. Ticking it again later turns it back on.
+
 Choose either weather mode in the patcher:
 
 - **On by default:** hold **B** during boot to disable Forecast Channel weather for that session.

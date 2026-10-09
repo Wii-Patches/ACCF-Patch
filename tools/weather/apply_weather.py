@@ -39,5 +39,46 @@ def apply(data, rev, root=HERE, mode='disable_with_b'):
         new = bytes.fromhex(w['bytes'])
         fo = dol.v2f(w['address'])
         dol.d[fo:fo + len(new)] = new
-    dol.add_text(p['base'], bytes.fromhex(p['blob']))
+    blob = bytes.fromhex(p['blob'])
+    fo = dol.v2f(p['base'])
+    # a Deluxe disc whose weather was switched off still has the code section; turning it back on reuses it
+    if fo is not None and p['base'] in dol.addr and dol.size[dol.addr.index(p['base'])] == len(blob):
+        dol.d[fo:fo + len(blob)] = blob
+    else:
+        dol.add_text(p['base'], blob)
     return bytes(dol.d)
+
+
+def _variants(data, rev, root):
+    """Each boot mode's hook sites as (mode, dol, [(entry, file offset, stock bytes, patched bytes, current bytes)])."""
+    with open(path(root)) as source:
+        p = json.load(source)[rev]
+    dol = patch_dol.Dol(data)
+    for mode, q in (('disable_with_b', p), ('enable_with_b', p.get('enable_with_b'))):
+        if not q:
+            continue
+        out = []
+        for w in q['patches']:
+            fo = dol.v2f(w['address'])
+            old, new = bytes.fromhex(w['old']), bytes.fromhex(w['bytes'])
+            out.append((w, fo, old, new, bytes(dol.d[fo:fo + len(old)]) if fo is not None else None))
+        yield mode, dol, out
+
+
+def present(data, rev, root=HERE):
+    """The boot mode of the weather patch already in this DOL (City Folk Deluxe builds ship with it), or None."""
+    for mode, _, sites in _variants(data, rev, root):
+        if all(cur == new for _, _, _, new, cur in sites):
+            return mode
+    return None
+
+
+def remove(data, rev, root=HERE):
+    """Put the stock instructions back at every weather hook, so the game uses its normal weather.
+    The unused weather code section stays in the DOL; nothing branches into it any more."""
+    for mode, dol, sites in _variants(data, rev, root):
+        if all(cur == new for _, _, _, new, cur in sites):
+            for w, fo, old, new, cur in sites:
+                dol.d[fo:fo + len(old)] = old
+            return bytes(dol.d)
+    raise RuntimeError('the weather hooks in this disc are not the built-in weather patch; not touching them')

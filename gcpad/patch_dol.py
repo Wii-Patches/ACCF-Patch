@@ -59,6 +59,19 @@ class Dol:
         self.d[0x90:0xD8] = struct.pack('>18I', *self.size)
 
 
+def is_applied(data, patch):
+    """True when every hook site already branches out into low memory (a Deluxe build that ships this
+    patch built in, or a disc patched before); False when none does; a mix is left for apply() to refuse."""
+    dol = Dol(data)
+    hit = 0
+    for site, _ in patch['sites']:
+        w = dol.word(site)
+        if w >> 26 == 18 and w & 3 == 0:
+            tgt = site + (((w & 0x03FFFFFC) ^ 0x02000000) - 0x02000000)
+            hit += tgt < 0x80004000 or patch['state'] <= tgt < patch['state'] + 0x380
+    return hit == len(patch['sites'])
+
+
 def apply(data, patch):
     """patch: {'sites': [[site, [words]]], 'writes': [[va, word]], 'state': va}"""
     dol = Dol(data)
