@@ -5,9 +5,11 @@
 Copies in: your controller/input configs, the minimal NAND the game and forecast need (system settings, WiiConnect24 folder,
 Forecast Channel data) and, optionally, a raw Wii save folder. The virtual SD card is switched off.
 """
+
 import os, shutil, subprocess, sys
 
 HOME = os.path.expanduser("~/Library/Application Support/Dolphin")
+
 
 def main():
     image, user = sys.argv[1], sys.argv[2]
@@ -35,7 +37,9 @@ def main():
         src = os.path.join(HOME, "Wii", rel)
         if os.path.exists(src):
             os.makedirs(os.path.join(user, "Wii", rel), exist_ok=True)
-            subprocess.check_call(["rsync", "-a", "--exclude=.DS_Store", src + "/", os.path.join(user, "Wii", rel) + "/"])
+            subprocess.check_call(
+                ["rsync", "-a", "--exclude=.DS_Store", src + "/", os.path.join(user, "Wii", rel) + "/"]
+            )
     if save:
         dst = os.path.join(user, "Wii", "title", "00010000", "52555545", "data")
         os.makedirs(dst, exist_ok=True)
@@ -43,6 +47,7 @@ def main():
             shutil.copy(os.path.join(save, f), os.path.join(dst, f.lower()))
     subprocess.check_call(["open", "-n", "-a", "/Applications/Dolphin.app", "--args", "-u", user, "-e", image])
     print("opened", image)
+
 
 if __name__ == "__main__":
     main()

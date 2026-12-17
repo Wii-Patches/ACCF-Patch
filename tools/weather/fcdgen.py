@@ -9,46 +9,55 @@ The donor is Mario & Sonic at the Olympic Winter Games (USA) `main.dol`
 External calls are mapped to City Folk functions (see EXT). FCD_LoadLZ
 (donor 0x805633d8) is not emitted; calls to it go to fcd_load_lz (fcd_loader.c).
 """
+
 import struct, sys
 
 START, END = 0x80562950, 0x8056481C
-LOADLZ = (0x805633D8, 0x80563574)           # replaced by fcd_load_lz
-RT_DELTA = 0x8060BFB0 - 0x8044E808          # MW runtime helpers: identical block in City Folk
+LOADLZ = (0x805633D8, 0x80563574)  # replaced by fcd_load_lz
+RT_DELTA = 0x8060BFB0 - 0x8044E808  # MW runtime helpers: identical block in City Folk
 
 # City Folk's VF library has a fixed, small number of drive slots and the game already owns them
 # (allocating a new name fails with 0xB002), so FCD's private drive "@24" is replaced by the game's
 # own drive "C", the one its NWC24 code mounts its VFF on.
 DRIVE = "C"
 
-API = {                                      # donor address -> exported symbol
-    0x80562950: "FCDGetWorkMemorySize", 0x8056295C: "FCDInit", 0x80562BE4: "FCDGetForecast",
-    0x80562FBC: "FCDGetCurrent", 0x805631F4: "FCDGetOwnAddressId", 0x80563224: "FCDGetPlace",
-    0x80563354: "FCDGetSaveField1", 0x80563384: "FCDGetSaveField2", 0x805633B4: "FCDFinalize",
+API = {  # donor address -> exported symbol
+    0x80562950: "FCDGetWorkMemorySize",
+    0x8056295C: "FCDInit",
+    0x80562BE4: "FCDGetForecast",
+    0x80562FBC: "FCDGetCurrent",
+    0x805631F4: "FCDGetOwnAddressId",
+    0x80563224: "FCDGetPlace",
+    0x80563354: "FCDGetSaveField1",
+    0x80563384: "FCDGetSaveField2",
+    0x805633B4: "FCDFinalize",
 }
 
 # external callee (donor address) -> symbol resolved by link.ld
 EXT = {
     0x8056A788: "accf_OSRegisterVersion",
-    0x80463B88: "accf_VFMount", 0x80463D14: "accf_VFUnmount",
-    0x805A5B48: "accf_NANDOpen", 0x805A541C: "accf_NANDGetLength",
-    0x805A4EF4: "accf_NANDRead", 0x805A5DC8: "accf_NANDClose",
+    0x80463B88: "accf_VFMount",
+    0x80463D14: "accf_VFUnmount",
+    0x805A5B48: "accf_NANDOpen",
+    0x805A541C: "accf_NANDGetLength",
+    0x805A4EF4: "accf_NANDRead",
+    0x805A5DC8: "accf_NANDClose",
     0x804417B0: "fcd_crc32",
     LOADLZ[0]: "fcd_load_lz",
 }
-for a in (0x8060BFB0, 0x8060BFD8, 0x8060BFDC, 0x8060BFE0, 0x8060BFFC, 0x8060C024,
-          0x8060C028, 0x8060C02C, 0x8060C134):
+for a in (0x8060BFB0, 0x8060BFD8, 0x8060BFDC, 0x8060BFE0, 0x8060BFFC, 0x8060C024, 0x8060C028, 0x8060C02C, 0x8060C134):
     EXT[a] = "accf_rt_%08x" % (a - RT_DELTA)
 
 # Layout of the work buffer. The donor reserves 0x5000 bytes for short.bin, but current Forecast Channel data
 # declares 0x54CC bytes (0x5000 is rejected with -11), so the short.bin region grows to 0x7800. City Folk allocates
 # 0x48000 for the work buffer, so the total (0x3B89C) fits. Each patch checks the donor's original word.
 SHORT_REGION = 0x7800
-WORK_NEED = 0x3909C + (SHORT_REGION - 0x5000)           # 0x3B89C
+WORK_NEED = 0x3909C + (SHORT_REGION - 0x5000)  # 0x3B89C
 WORD_PATCHES = {
-    0x80562954: (0x3863909C, 0x38630000 | (-(0x40000 - WORK_NEED) & 0xFFFF)),    # FCDGetWorkMemorySize: addi r3,r3,-X
-    0x805629AC: (0x3803909C, 0x38030000 | (-(0x40000 - WORK_NEED) & 0xFFFF)),    # FCDInit bound: addi r0,r3,-X
-    0x805629C0: (0x3866501F, 0x38660000 | (SHORT_REGION + 0x1F)),                # carve: short region + alignment
-    0x80562A7C: (0x38805000, 0x38800000 | SHORT_REGION),                         # max decompressed size of short.bin
+    0x80562954: (0x3863909C, 0x38630000 | (-(0x40000 - WORK_NEED) & 0xFFFF)),  # FCDGetWorkMemorySize: addi r3,r3,-X
+    0x805629AC: (0x3803909C, 0x38030000 | (-(0x40000 - WORK_NEED) & 0xFFFF)),  # FCDInit bound: addi r0,r3,-X
+    0x805629C0: (0x3866501F, 0x38660000 | (SHORT_REGION + 0x1F)),  # carve: short region + alignment
+    0x80562A7C: (0x38805000, 0x38800000 | SHORT_REGION),  # max decompressed size of short.bin
 }
 
 # donor data objects -> our symbols
@@ -58,12 +67,26 @@ OBJ = {  # name: (donor address, size)
     "fcd_save_paths": (0x807094CC, 12),
 }
 SDA = {  # r13 displacement -> symbol
-    -0x6908: "fcd_flag", -0x7310: "fcd_p_short", -0x7314: "fcd_p_forecast",
-    -0x7318: "fcd_p_banner", -0x730C: "fcd_s_drive",
+    -0x6908: "fcd_flag",
+    -0x7310: "fcd_p_short",
+    -0x7314: "fcd_p_forecast",
+    -0x7318: "fcd_p_banner",
+    -0x730C: "fcd_s_drive",
 }
 
-LOAD_STORE = {32: "lwz", 34: "lbz", 36: "stw", 38: "stb", 40: "lhz", 42: "lha", 44: "sth",
-              48: "lfs", 50: "lfd", 52: "stfs", 54: "stfd"}
+LOAD_STORE = {
+    32: "lwz",
+    34: "lbz",
+    36: "stw",
+    38: "stb",
+    40: "lhz",
+    42: "lha",
+    44: "sth",
+    48: "lfs",
+    50: "lfd",
+    52: "stfs",
+    54: "stfd",
+}
 STORES = {36, 38, 44, 52, 54}
 
 
@@ -74,13 +97,15 @@ def s16(x):
 class Donor:
     def __init__(self, path):
         d = open(path, "rb").read()
-        off = struct.unpack(">18I", d[0:72]); addr = struct.unpack(">18I", d[72:144]); size = struct.unpack(">18I", d[144:216])
+        off = struct.unpack(">18I", d[0:72])
+        addr = struct.unpack(">18I", d[72:144])
+        size = struct.unpack(">18I", d[144:216])
         self.d, self.secs = d, [(off[i], addr[i], size[i]) for i in range(18) if size[i]]
 
     def read(self, va, n):
         for o, a, s in self.secs:
             if a <= va < a + s:
-                return self.d[o + va - a:o + va - a + n]
+                return self.d[o + va - a : o + va - a + n]
         raise KeyError(hex(va))
 
     def cstr(self, va):
@@ -95,7 +120,7 @@ class Donor:
         return struct.unpack(">%dI" % n, self.read(va, 4 * n))
 
     def r13(self):
-        w = self.words(0x80004000, 0x800)           # crt0 loads r13 with lis/ori
+        w = self.words(0x80004000, 0x800)  # crt0 loads r13 with lis/ori
         for i in range(len(w) - 1):
             if w[i] >> 16 == 0x3DA0 and w[i + 1] >> 16 == 0x61AD:
                 return ((w[i] & 0xFFFF) << 16 | (w[i + 1] & 0xFFFF)) & 0xFFFFFFFF
@@ -105,7 +130,8 @@ class Donor:
 def branch_target(a, x):
     op = x >> 26
     if op == 18:
-        t = x & 0x03FFFFFC; t -= 0x4000000 if t & 0x2000000 else 0
+        t = x & 0x03FFFFFC
+        t -= 0x4000000 if t & 0x2000000 else 0
     else:
         t = s16(x & 0xFFFC)
     return (a + t) & 0xFFFFFFFF
@@ -115,10 +141,49 @@ def uses_reg(x, r):
     """True if instruction x reads or writes general register r (decoded per form)."""
     op = x >> 26
     rt, ra, rb = (x >> 21) & 31, (x >> 16) & 31, (x >> 11) & 31
-    d_form = {7, 8, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 37, 38, 39,
-              40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 21}
+    d_form = {
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        21,
+    }
     if op in d_form:
-        if op in (48, 49, 50, 51, 52, 53, 54, 55):      # fp load/store: rt is an FPR
+        if op in (48, 49, 50, 51, 52, 53, 54, 55):  # fp load/store: rt is an FPR
             return ra == r
         return r in (rt, ra)
     if op in (20, 23):
@@ -129,9 +194,9 @@ def uses_reg(x, r):
         return False
     if op == 19:
         return False
-    if op in (4, 59, 63):                               # fp/altivec arithmetic: no GPRs
+    if op in (4, 59, 63):  # fp/altivec arithmetic: no GPRs
         return False
-    return True                                         # unknown: be conservative
+    return True  # unknown: be conservative
 
 
 def generate(donor_path, trace=False):
@@ -160,29 +225,36 @@ def generate(donor_path, trace=False):
             if b <= va < b + s:
                 return n, va - b
         return None
-    lis_sym = {}     # lis index -> (obj name)
-    use_fix = {}     # use index -> (obj, off)
+
+    lis_sym = {}  # lis index -> (obj name)
+    use_fix = {}  # use index -> (obj, off)
     for i, x in enumerate(w):
         if in_loadlz(addr(i)) or x >> 26 != 15 or (x >> 16) & 31 != 0:
             continue
         rt, hi = (x >> 21) & 31, x & 0xFFFF
         found = set()
         for j in range(i + 1, min(i + 400, len(w))):
-            y = w[j]; op = y >> 26
+            y = w[j]
+            op = y >> 26
             if in_loadlz(addr(j)):
                 break
             if (op == 14 or op in LOAD_STORE) and (y >> 16) & 31 == rt:
                 va = ((hi << 16) + s16(y & 0xFFFF)) & 0xFFFFFFFF
                 o = obj_of(va)
                 if o:
-                    found.add(o[0]); use_fix[j] = o
+                    found.add(o[0])
+                    use_fix[j] = o
             elif op == 24 and (y >> 21) & 31 == rt:
                 va = (hi << 16) | (y & 0xFFFF)
                 o = obj_of(va)
                 if o:
-                    found.add(o[0]); use_fix[j] = o
-            if (op in (14, 15, 24, 32, 34, 40, 42) and (y >> 21) & 31 == rt and (y >> 16) & 31 != rt and op != 24) or \
-               (op in (14, 15, 24, 32, 34, 40, 42) and (y >> 21 if op != 24 else y >> 16) & 31 == rt and op in (15, 32, 34, 40, 42)):
+                    found.add(o[0])
+                    use_fix[j] = o
+            if (op in (14, 15, 24, 32, 34, 40, 42) and (y >> 21) & 31 == rt and (y >> 16) & 31 != rt and op != 24) or (
+                op in (14, 15, 24, 32, 34, 40, 42)
+                and (y >> 21 if op != 24 else y >> 16) & 31 == rt
+                and op in (15, 32, 34, 40, 42)
+            ):
                 pass
         if found:
             assert len(found) == 1, (hex(addr(i)), found)
@@ -196,13 +268,22 @@ def generate(donor_path, trace=False):
             continue
         if (x >> 26) == 15:
             continue
-        if (x & 0xFFFF) in donor_lows and ((x >> 16) & 31) != 13 and i not in use_fix and (x >> 26) != 14 + 0 * 1 or \
-           ((x & 0xFFFF) in donor_lows and (x >> 26) == 14 and ((x >> 16) & 31) != 0 and i not in use_fix):
-            raise SystemExit("unrewritten donor data reference at %#x (%08x), object %s" % (a, x, donor_lows[x & 0xFFFF]))
+        if (
+            (x & 0xFFFF) in donor_lows
+            and ((x >> 16) & 31) != 13
+            and i not in use_fix
+            and (x >> 26) != 14 + 0 * 1
+            or ((x & 0xFFFF) in donor_lows and (x >> 26) == 14 and ((x >> 16) & 31) != 0 and i not in use_fix)
+        ):
+            raise SystemExit(
+                "unrewritten donor data reference at %#x (%08x), object %s" % (a, x, donor_lows[x & 0xFFFF])
+            )
 
     r12_ok = []
+
     def r12_free(i):
-        lo = max(0, i - 6); hi = min(len(w), i + 7)
+        lo = max(0, i - 6)
+        hi = min(len(w), i + 7)
         return not any(uses_reg(w[k], 12) for k in range(lo, hi) if k != i)
 
     # ---- emit
@@ -211,9 +292,9 @@ def generate(donor_path, trace=False):
     emit("/* generated by fcdgen.py from the donor FCD code - do not edit */")
     emit("    .text\n    .balign 4")
     n_sda = n_obj = 0
-    sizes = {}                     # donor address -> number of instructions emitted for it
+    sizes = {}  # donor address -> number of instructions emitted for it
     trace_names = []
-    sda_uses = {}                  # donor address -> SDA replacement symbol
+    sda_uses = {}  # donor address -> SDA replacement symbol
     for i, x in enumerate(w):
         a = addr(i)
         if in_loadlz(a):
@@ -235,7 +316,10 @@ def generate(donor_path, trace=False):
                     k = len(trace_names)
                     trace_names.append("%s @%08x" % (sym, a))
                     sizes[a] = 3
-                    emit("    lis r12,fcd_trace@ha\n    stw r3,(fcd_trace+%d)@l(r12)   /* trace: result of %s */" % (4 * k, sym))
+                    emit(
+                        "    lis r12,fcd_trace@ha\n    stw r3,(fcd_trace+%d)@l(r12)   /* trace: result of %s */"
+                        % (4 * k, sym)
+                    )
             else:
                 emit("    %s %d,%d,%s   /* %08x */" % ("bcl" if lk else "bc", rt, ra, sym, a))
         elif ra == 13 and (op == 14 or op in LOAD_STORE) and s16(x & 0xFFFF) in SDA:
@@ -245,7 +329,10 @@ def generate(donor_path, trace=False):
             sda_uses[a] = sym
             if op == 14:
                 assert rt != 0
-                emit("    lis r%d,%s@ha\n    addi r%d,r%d,%s@l   /* %08x was addi r%d,r13,%s */" % (rt, sym, rt, rt, sym, a, rt, sym))
+                emit(
+                    "    lis r%d,%s@ha\n    addi r%d,r%d,%s@l   /* %08x was addi r%d,r13,%s */"
+                    % (rt, sym, rt, rt, sym, a, rt, sym)
+                )
             elif op in STORES:
                 assert r12_free(i) and rt != 12, hex(a)
                 emit("    lis r12,%s@ha\n    %s r%d,%s@l(r12)   /* %08x */" % (sym, LOAD_STORE[op], rt, sym, a))
@@ -285,27 +372,43 @@ def generate(donor_path, trace=False):
         for k in range(3):
             emit("    .long %s_%d" % (name, k))
         for k, p in enumerate(ptrs):
-            emit("%s_%d:\n    .asciz \"%s\"" % (name, k, D.cstr(p).decode()))
+            emit('%s_%d:\n    .asciz "%s"' % (name, k, D.cstr(p).decode()))
     p_f = struct.unpack(">I", D.read(r13 - 0x7314, 4))[0]
     p_s = struct.unpack(">I", D.read(r13 - 0x7310, 4))[0]
     p_b = struct.unpack(">I", D.read(r13 - 0x7318, 4))[0]
     emit("    .balign 4\nfcd_flag:\n    .long 0")
-    emit("fcd_p_forecast:\n    .long fcd_str_forecast\nfcd_p_short:\n    .long fcd_str_short\nfcd_p_banner:\n    .long fcd_str_banner")
+    emit(
+        "fcd_p_forecast:\n    .long fcd_str_forecast\nfcd_p_short:\n    .long fcd_str_short\nfcd_p_banner:\n    .long fcd_str_banner"
+    )
     donor_drive = D.read(r13 - 0x730C, 4).split(b"\0")[0].decode()
-    emit("fcd_s_drive:\n    .asciz \"%s\"" % DRIVE)
-    emit("fcd_str_forecast:\n    .asciz \"%s\"\nfcd_str_short:\n    .asciz \"%s\"" % (D.cstr(p_f).decode().replace(donor_drive, DRIVE, 1), D.cstr(p_s).decode().replace(donor_drive, DRIVE, 1)))
+    emit('fcd_s_drive:\n    .asciz "%s"' % DRIVE)
+    emit(
+        'fcd_str_forecast:\n    .asciz "%s"\nfcd_str_short:\n    .asciz "%s"'
+        % (D.cstr(p_f).decode().replace(donor_drive, DRIVE, 1), D.cstr(p_s).decode().replace(donor_drive, DRIVE, 1))
+    )
     banner = D.cstr(p_b).decode().replace("\\", "\\\\").replace("\t", "\\t").replace('"', '\\"')
-    emit("fcd_str_banner:\n    .asciz \"%s\"" % banner)
+    emit('fcd_str_banner:\n    .asciz "%s"' % banner)
     if trace:
         emit("    .balign 4\n    .globl fcd_trace\nfcd_trace:\n    .space 64")
     emit("    .balign 4\n    .globl fcd_crc_table\nfcd_crc_table:")
     emit("    .long " + ",".join("0x%08x" % v for v in D.words(0x80657C78, 16)))
-    return "\n".join(out) + "\n", dict(sda=n_sda, obj=n_obj, targets=targets, donor=D, sizes=sizes, sda_uses=sda_uses, trace_names=trace_names,
-                                          use_fix={addr(j): v for j, v in use_fix.items()},
-                                          lis_sym={addr(j): v for j, v in lis_sym.items()})
+    return "\n".join(out) + "\n", dict(
+        sda=n_sda,
+        obj=n_obj,
+        targets=targets,
+        donor=D,
+        sizes=sizes,
+        sda_uses=sda_uses,
+        trace_names=trace_names,
+        use_fix={addr(j): v for j, v in use_fix.items()},
+        lis_sym={addr(j): v for j, v in lis_sym.items()},
+    )
 
 
 if __name__ == "__main__":
     src, info = generate(sys.argv[1])
     open(sys.argv[2], "w").write(src)
-    print("wrote %s: %d SDA rewrites, %d data-object rewrites, %d labels" % (sys.argv[2], info["sda"], info["obj"], len(info["targets"])))
+    print(
+        "wrote %s: %d SDA rewrites, %d data-object rewrites, %d labels"
+        % (sys.argv[2], info["sda"], info["obj"], len(info["targets"]))
+    )

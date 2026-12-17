@@ -5,6 +5,7 @@ ACCF's stock TMD requests IOS 38. IOS 38 does not expose the SDv2 path
 needed to initialize SDHC cards; IOS 58 does. Changing this field invalidates
 the TMD signature, so the result is for Dolphin or a fakesigned loader only.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -14,7 +15,7 @@ from pathlib import Path
 SIG_HEADERS = {
     0x00010000: 0x240,  # RSA-4096
     0x00010001: 0x140,  # RSA-2048
-    0x00010002: 0x80,   # ECC
+    0x00010002: 0x80,  # ECC
 }
 
 

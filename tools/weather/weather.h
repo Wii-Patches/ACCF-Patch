@@ -8,13 +8,18 @@
 
 #include "fcd_loader.h"
 
-#define WEATHER_DAYS     7      /* Forecast Channel keeps up to 7 days */
-#define WEATHER_NONE     0xFF
+#define WEATHER_DAYS 7 /* Forecast Channel keeps up to 7 days */
+#define WEATHER_NONE 0xFF
 
 /* City Folk weather types (dWeather_c+0x5884) */
 enum {
-    WEATHER_CLEAR = 0, WEATHER_MILD_OVERCAST, WEATHER_HEAVY_OVERCAST,
-    WEATHER_RAIN, WEATHER_HEAVY_RAIN, WEATHER_SNOW, WEATHER_HEAVY_SNOW
+    WEATHER_CLEAR = 0,
+    WEATHER_MILD_OVERCAST,
+    WEATHER_HEAVY_OVERCAST,
+    WEATHER_RAIN,
+    WEATHER_HEAVY_RAIN,
+    WEATHER_SNOW,
+    WEATHER_HEAVY_SNOW
 };
 
 /* OSCalendarTime layout used by the game's clock (0x80600898) */
@@ -51,8 +56,8 @@ s32 weather_tv_for_date(const CalTime *date);
 /* Disable switch: B held on a Wii Remote or Classic Controller before the
  * title screen latches external weather off for the whole session. */
 #define WEATHER_KPAD_DEV_CLASSIC 2
-#define WEATHER_CORE_B   0x0400u
-#define WEATHER_CLASSIC_B 0x0040u
+#define WEATHER_CORE_B           0x0400u
+#define WEATHER_CLASSIC_B        0x0040u
 void weather_sample_buttons(u32 coreHold, u8 devType, u32 classicHold);
 void weather_title_reached(void);
 
@@ -61,14 +66,14 @@ void weather_title_reached(void);
  *                             `ctrl` is the controller, samples at +0x14 (KPADStatus, 0x84 bytes), count at +0x854
  *   weather_on_module_link:   module link request (0x80086e00); closes the B window when a
  *                             scene module (title demo 0xA5, 0xA6, select 0xA2, stage 0x01) is linked */
-#define WEATHER_CTRL_STATUS   0x14
-#define WEATHER_CTRL_COUNT    0x854
-#define WEATHER_KPAD_DEV      0x5C
-#define WEATHER_KPAD_CLHOLD   0x60
+#define WEATHER_CTRL_STATUS 0x14
+#define WEATHER_CTRL_COUNT  0x854
+#define WEATHER_KPAD_DEV    0x5C
+#define WEATHER_KPAD_CLHOLD 0x60
 void weather_hook_pad(const u8 *ctrl);
 void weather_on_module_link(u32 id);
-s32  weather_is_disabled(void);
+s32 weather_is_disabled(void);
 
-void weather_reset(void);   /* tests */
+void weather_reset(void); /* tests */
 
 #endif
