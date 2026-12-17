@@ -5,6 +5,7 @@
 Sets breakpoints on the instruction after each external call inside the transplanted FCDInit,
 runs the game, and prints r3 every time one is hit.
 """
+
 import json, os, shutil, struct, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,9 +17,16 @@ import fcdgen
 DOLPHIN = "/Applications/Dolphin.app/Contents/MacOS/Dolphin"
 # donor call sites inside FCDInit -> what they call
 CALLS = {
-    0x80562990: "OSRegisterVersion", 0x80562A04: "VFMount(drive, path[i])", 0x80562A60: "load forecast (fcd_load_lz)",
-    0x80562A80: "load short (fcd_load_lz)", 0x80562A94: "VFUnmount", 0x80562AB4: "NANDOpen(save path)",
-    0x80562AD0: "NANDGetLength", 0x80562B04: "NANDRead", 0x80562B1C: "NANDClose", 0x80562B48: "parse/validate",
+    0x80562990: "OSRegisterVersion",
+    0x80562A04: "VFMount(drive, path[i])",
+    0x80562A60: "load forecast (fcd_load_lz)",
+    0x80562A80: "load short (fcd_load_lz)",
+    0x80562A94: "VFUnmount",
+    0x80562AB4: "NANDOpen(save path)",
+    0x80562AD0: "NANDGetLength",
+    0x80562B04: "NANDRead",
+    0x80562B1C: "NANDClose",
+    0x80562B48: "parse/validate",
     0x80562B94: "crc32",
 }
 

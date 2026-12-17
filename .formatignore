@@ -1,0 +1,4 @@
+# Paths (directories or files) that the formatters must leave alone.
+# Third-party and generated code is kept byte-for-byte.
+tools/weather/fcd_fetch.c
+tools/weather/fcd_loader.c

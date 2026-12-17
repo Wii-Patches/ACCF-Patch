@@ -9,9 +9,10 @@ variable), so no script carries a hardcoded path.
   DIST_DIR   where build output is written
   SRC_IMAGES directory holding the source .wbfs images
 """
+
 import os
 
-ACCF_DOL   = os.environ.get('ACCF_DOL',   'dumps/RUUE01/sys/main.dol')
-RANCH_DOL  = os.environ.get('RANCH_DOL',  'dumps/ranch/00000001.app')
-DIST_DIR   = os.environ.get('DIST_DIR',   'build')
-SRC_IMAGES = os.environ.get('SRC_IMAGES', 'images')
+ACCF_DOL = os.environ.get("ACCF_DOL", "dumps/RUUE01/sys/main.dol")
+RANCH_DOL = os.environ.get("RANCH_DOL", "dumps/ranch/00000001.app")
+DIST_DIR = os.environ.get("DIST_DIR", "build")
+SRC_IMAGES = os.environ.get("SRC_IMAGES", "images")
