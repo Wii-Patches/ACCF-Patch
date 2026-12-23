@@ -29,6 +29,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 from disc_ids import match_disc_id
 import dist
 import patch_dol
+import preflight
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "weather"))
 try:
@@ -118,6 +119,7 @@ def gcpad_dir():
 
 def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather_mode="disable_with_b"):
     try:
+        preflight.check_type(image_path)
         wit = find_wit()
         if wit is None:
             raise RuntimeError("wit (Wiimms ISO Tool) not found: not bundled with this build and not on PATH")
@@ -126,6 +128,7 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
 
         with tempfile.TemporaryDirectory(prefix="sdhc_patch_") as tmp:
             fst = os.path.join(tmp, "fst")
+            preflight.check_space(image_path, tmp)
             log("extracting %s..." % os.path.basename(image_path))
             r = subprocess.run(
                 [wit, "extract", image_path, "--dest", fst, "--psel", "data", "--overwrite", "-q"],
@@ -215,6 +218,7 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
             open(dol_path, "wb").write(data)
             log("  patched main.dol")
 
+            preflight.check_space(image_path, tmp, fst)
             staged = os.path.join(tmp, "patched.img")
             log("rebuilding...")
             r = subprocess.run(
