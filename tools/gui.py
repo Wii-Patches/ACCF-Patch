@@ -125,6 +125,7 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
         fmt = "--iso" if image_path.lower().endswith(".iso") else "--wbfs"
 
         with tempfile.TemporaryDirectory(prefix="sdhc_patch_") as tmp:
+            tmp = os.path.realpath(tmp)  # no 8.3 short names for wit
             fst = os.path.join(tmp, "fst")
             log("extracting %s..." % os.path.basename(image_path))
             r = subprocess.run(
