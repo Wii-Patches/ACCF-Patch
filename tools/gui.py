@@ -133,7 +133,9 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
                 text=True,
             )
             if r.returncode:
-                raise RuntimeError("extract failed:\n" + (r.stderr or r.stdout))
+                raise RuntimeError(
+                    "extract failed:\n" + ((r.stderr or r.stdout).strip() or "wit exit code %d" % r.returncode)
+                )
 
             got = read_disc_id(fst)
             if not got:
@@ -221,7 +223,9 @@ def run_patch(image_path, log, done, sdhc=True, gc=False, weather=False, weather
                 [wit, "copy", fst, "--dest", staged, fmt, "--overwrite", "-q"], capture_output=True, text=True
             )
             if r.returncode:
-                raise RuntimeError("rebuild failed:\n" + (r.stderr or r.stdout))
+                raise RuntimeError(
+                    "rebuild failed:\n" + ((r.stderr or r.stdout).strip() or "wit exit code %d" % r.returncode)
+                )
 
             # Only touch the user's file once the rebuild has actually succeeded.
             backup = image_path + ".bak"
